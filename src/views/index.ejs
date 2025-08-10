@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>YouTube AI Agent</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Slim scrollbar for chat */
+    #chat-box { scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.2) transparent; }
+    #chat-box::-webkit-scrollbar { width: 6px; }
+    #chat-box::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,0.2); border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 via-white to-gray-100 min-h-screen font-sans">
+  <div class="max-w-3xl mx-auto p-6 flex flex-col min-h-screen">
+    <h1 class="text-3xl font-extrabold mb-6 text-center text-gray-800">🎥 YouTube AI Agent</h1>
+
+    <!-- Chat box -->
+    <div id="chat-box" class="flex-1 overflow-y-auto bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-6 space-y-4 border border-gray-200">
+      <!-- AI returned HTML will be injected here -->
+    </div>
+
+    <!-- Input -->
+    <form id="chat-form" class="mt-4 flex bg-white rounded-full shadow border border-gray-200 overflow-hidden">
+      <input id="query" name="query" type="text" class="flex-1 px-4 py-3 focus:outline-none" placeholder="Ask the agent..." required />
+      <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 font-semibold">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById('chat-box');
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('query');
+
+    // Escape for user messages
+    function escapeHtml(s) {
+      return (s+'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));
+    }
+
+    // Basic safety: remove any <script> tags from AI HTML (still injects iframes / embeds)
+    function stripScripts(html) {
+      return html.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '');
+    }
+
+    // Insert message into chat. If isHtml === true, content is inserted as HTML (unescaped).
+    function appendMessage(sender, content, isHtml = false) {
+      const row = document.createElement('div');
+      row.className = sender === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'max-w-[80%] px-5 py-3 rounded-2xl shadow-sm ' +
+        (sender === 'user' ? 'bg-blue-500 text-white rounded-br-none' : 'bg-gray-100 text-gray-800 rounded-bl-none');
+
+      if (isHtml) {
+        bubble.innerHTML = content;
+      } else {
+        bubble.textContent = content;
+      }
+
+      row.appendChild(bubble);
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // Simple loading indicator element (appended and removed)
+    let loadingEl = null;
+    function showLoading() {
+      if (loadingEl) return;
+      loadingEl = document.createElement('div');
+      loadingEl.className = 'flex justify-start';
+      loadingEl.innerHTML = `
+        <div class="max-w-[80%] px-5 py-3 rounded-2xl shadow-sm bg-gray-100 text-gray-800 rounded-bl-none">
+          <div class="animate-pulse">Thinking...</div>
+        </div>
+      `;
+      chatBox.appendChild(loadingEl);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+    function removeLoading() {
+      if (loadingEl && loadingEl.parentNode) {
+        loadingEl.parentNode.removeChild(loadingEl);
+        loadingEl = null;
+      }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const query = input.value.trim();
+      if (!query) return;
+
+      // Show user's message (escaped)
+      appendMessage('user', query, false);
+      input.value = '';
+
+      showLoading();
+
+      try {
+        const res = await fetch('/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+
+        // accept either text or JSON responses from server
+        const raw = await res.text();
+        removeLoading();
+
+        // remove leading marker if present
+        let cleaned = raw.replace(/^\s*\[AI Reply\]\s*/i, '');
+
+        // if the server returned a JSON string, try to parse and extract `answer` (common pattern)
+        try {
+          const maybeJson = JSON.parse(cleaned);
+          // If it's an object and has a string `answer`, use it.
+          if (maybeJson && typeof maybeJson === 'object') {
+            if (typeof maybeJson.answer === 'string') {
+              cleaned = maybeJson.answer;
+            } else if (typeof maybeJson.answer === 'object' && typeof maybeJson.answer.html === 'string') {
+              cleaned = maybeJson.answer.html;
+            } else {
+              // fallback: use the original raw text (could be structured)
+              cleaned = JSON.stringify(maybeJson);
+            }
+          }
+        } catch (err) {
+          // not JSON — keep cleaned as-is
+        }
+
+        // strip scripts and inject as HTML
+        const safeHtml = stripScripts(cleaned);
+        appendMessage('ai', safeHtml, true);
+
+      } catch (err) {
+        removeLoading();
+        appendMessage('ai', 'Error: ' + (err.message || 'Unknown error'), false);
+      }
+    });
+  </script>
+</body>
+</html>
