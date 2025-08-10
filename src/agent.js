@@ -32,6 +32,22 @@ const toolDocs = {
       params: { channels: ["Prasad Tech in Telugu"], count: 2 },
     },
   },
+  compareVideosByKeyword: {
+    description: "Compare videos matching a keyword from two channels.",
+    params: {
+      channel1: "string",
+      channel2: "string",
+      keyword: "string",
+    },
+    example: {
+      tool: "compareVideosByKeyword",
+      params: {
+        channel1: "Na Anveshana",
+        channel2: "Uma Telugu Traveller",
+        keyword: "Malaysia trip",
+      },
+    },
+  },
   compareLatestVideos: {
     description: "Compare latest videos reach between two channels.",
     params: {

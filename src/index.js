@@ -11,7 +11,7 @@ app.use(bodyParser.urlencoded({ extended: true }));
 
 // Simple in-memory rate limiter
 const messageCount = {};
-const DAILY_LIMIT = 2;
+const DAILY_LIMIT = 5;
 const RESET_INTERVAL = 24 * 60 * 60 * 1000; // 24 hours
 
 // Reset counts every 24 hours

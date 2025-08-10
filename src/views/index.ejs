@@ -13,17 +13,55 @@
   </style>
 </head>
 <body class="bg-gradient-to-br from-gray-50 via-white to-gray-100 min-h-screen font-sans">
-  <div class="max-w-3xl mx-auto p-6 flex flex-col min-h-screen">
+  <div class="max-w-6xl mx-auto p-6 flex flex-col min-h-screen">
     <h1 class="text-3xl font-extrabold mb-6 text-center text-gray-800">🎥 YouTube AI Agent</h1>
 
     <!-- Chat box -->
     <div id="chat-box" class="flex-1 overflow-y-auto bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-6 space-y-4 border border-gray-200">
       <!-- AI returned HTML will be injected here -->
+      <div id="welcome-message">
+        <div class="flex flex-col items-center justify-center h-full text-center text-gray-700">
+          <img src="https://www.gstatic.com/youtube/img/branding/youtubelogo/svg/youtubelogo.svg" alt="YouTube Logo" class="w-32 mb-4 opacity-90">
+          <h2 class="text-2xl font-bold mb-2">Welcome to <span class="text-red-500">YouTube AI Agent</span>!</h2>
+          <p class="mb-4 text-lg">Your smart assistant for exploring YouTube content.</p>
+          <div class="grid gap-4 md:grid-cols-2 max-w-2xl mx-auto">
+            <div class="bg-blue-50 rounded-xl p-4 shadow flex flex-col items-center">
+              <span class="text-3xl mb-2">🔍</span>
+              <span class="font-semibold">Fetch Latest or Most Viewed Videos</span>
+              <span class="text-sm text-gray-500 mt-1">Get the newest or most popular videos from your favorite creators.</span>
+            </div>
+            <div class="bg-green-50 rounded-xl p-4 shadow flex flex-col items-center">
+              <span class="text-3xl mb-2">📈</span>
+              <span class="font-semibold">Trending Videos</span>
+              <span class="text-sm text-gray-500 mt-1">See what's trending in any country or category.</span>
+            </div>
+            <div class="bg-yellow-50 rounded-xl p-4 shadow flex flex-col items-center">
+              <span class="text-3xl mb-2">🤝</span>
+              <span class="font-semibold">Compare Creators</span>
+              <span class="text-sm text-gray-500 mt-1">Compare videos, stats, or engagement between different YouTube channels.</span>
+            </div>
+            <div class="bg-pink-50 rounded-xl p-4 shadow flex flex-col items-center">
+              <span class="text-3xl mb-2">🔑</span>
+              <span class="font-semibold">Search by Keyword</span>
+              <span class="text-sm text-gray-500 mt-1">Find videos by keyword, even within specific channels.</span>
+            </div>
+          </div>
+          <div class="mt-6 text-base text-gray-600">
+            <span class="font-semibold">Try asking:</span>
+            <ul class="mt-2 space-y-1">
+              <li>• <span class="italic">Fetch latest video from Mr Beast</span></li>
+              <li>• <span class="italic">Show trending videos in India</span></li>
+              <li>• <span class="italic">Compare Russia trip videos from Na Anveshana and Uma Telugu Traveller</span></li>
+              <li>• <span class="italic">Get most viewed videos from TED</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Input -->
     <form id="chat-form" class="mt-4 flex bg-white rounded-full shadow border border-gray-200 overflow-hidden">
-      <input id="query" name="query" type="text" class="flex-1 px-4 py-3 focus:outline-none" placeholder="Ask the agent..." required />
+      <input id="query" name="query" type="text" class="flex-1 px-4 py-3 focus:outline-none" placeholder="Ex: Fetch latest video from Mr Beast..." required />
       <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 font-semibold">Send</button>
     </form>
   </div>
@@ -32,6 +70,13 @@
     const chatBox = document.getElementById('chat-box');
     const form = document.getElementById('chat-form');
     const input = document.getElementById('query');
+
+    function removeWelcome() {
+      const welcome = document.getElementById('welcome-message');
+      const chatBox = document.getElementById('chat-box');
+      if (welcome) welcome.remove();
+      if (chatBox) chatBox.style.display = '';
+    }
 
     // Escape for user messages
     function escapeHtml(s) {
@@ -71,7 +116,7 @@
       loadingEl.className = 'flex justify-start';
       loadingEl.innerHTML = `
         <div class="max-w-[80%] px-5 py-3 rounded-2xl shadow-sm bg-gray-100 text-gray-800 rounded-bl-none">
-          <div class="animate-pulse">Thinking...</div>
+          <div class="animate-pulse">Working on it...</div>
         </div>
       `;
       chatBox.appendChild(loadingEl);
@@ -94,7 +139,7 @@
       input.value = '';
 
       showLoading();
-
+      removeWelcome();
       try {
         const res = await fetch('/ask', {
           method: 'POST',
